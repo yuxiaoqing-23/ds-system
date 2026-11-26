@@ -1,0 +1,11 @@
+GET / -> 200
+  navReviews: True
+  reviewsView: True
+  review card: True
+GET /app.js -> 200
+  loadReviews: True
+  startReviewPoll: True
+  decideReview: True
+GET /style.css -> 200
+  st-timeout: True
+  review-remark: True

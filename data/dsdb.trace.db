@@ -1,0 +1,3 @@
+2026-11-02 11:00:39.352991+08:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLDataException: Value too long for column "ERROR_MESSAGE CHARACTER VARYING(255)": "'OpenAIPermissionDeniedError: Error code: 403 - {''error'': {''message'': ''Free... (432)"; SQL statement:
+insert into audit_log (error_message,event_type,latency_ms,model_input,model_output,operation_time,status,thread_id,completion_tokens,prompt_tokens,total_tokens,tool_input,tool_name,tool_output,trace_id,user_id,user_name,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) [22001-232]

@@ -1,0 +1,54 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ds-system
+  # 审计日志持久化(H2 文件库,重启不丢;换成 MySQL 只改此处 + 驱动依赖)
+  # 注意:H2 2.x 不允许 AUTO_SERVER 与 DB_CLOSE_ON_EXIT 同时开启
+  # (抛 Feature not supported: "AUTO_SERVER=TRUE && DB_CLOSE_ON_EXIT=FALSE"),
+  # 且该异常会被 Hibernate 包装成 "Unable to determine Dialect" 的二次异常,掩盖真实原因
+  datasource:
+    url: jdbc:h2:file:./data/dsdb;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  jackson:
+    # JSON 字段使用 snake_case(与 Python 版 FastAPI 接口契约一致:order_no / buyer_id / ...)
+    default-property-inclusion: always
+    serialization:
+      # Instant 序列化为 ISO-8601 字符串(如 2026-10-05T10:00:00Z),与 Python 版 datetime 输出一致;
+      # 若按时间戳输出,前端 new Date(数值) 会被当成毫秒导致时间错误
+      write-dates-as-timestamps: false
+  mvc:
+    async:
+      # SSE 代理链路:ds-system → ls-quickstart 智能体循环可能数分钟,
+      # 异步请求超时必须 ≥ AGENT_SERVICE_TIMEOUT_SECONDS(300s),否则长对话被容器掐断
+      request-timeout: 300000
+    # 路径不存在时抛 NoHandlerFoundException(由 GlobalExceptionHandler 转 404),
+    # 避免已下线端点(如旧 REST 工具接口)返回误导性的 500
+    throw-exception-if-no-handler-found: true
+  ai:
+    mcp:
+      server:
+        # MCP Server 名称/版本(initialize 握手时回显给客户端)
+        name: ds-system-mcp
+        version: 0.1.0
+        # WebMVC 传输 + Streamable HTTP 协议(端点 POST /mcp)
+        protocol: STREAMABLE
+        # 启动时扫描 @McpTool 注解方法注册为 MCP 工具
+        annotation-scanner:
+          enabled: true
+
+logging:
+  level:
+    com.ds: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} | %-5level | %logger{36} | %X{traceId:-} | %msg%n"

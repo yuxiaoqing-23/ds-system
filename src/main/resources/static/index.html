@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DS System · 电商智能客服系统</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ============ 顶部导航(登录后显示)============ -->
+  <header id="topbar" class="topbar hidden">
+    <div class="brand">DS System <span class="brand-sub">电商智能客服系统</span></div>
+    <nav class="nav">
+      <button id="navHome" class="nav-btn active" type="button">首页</button>
+      <button id="navOrders" class="nav-btn" type="button">订单管理</button>
+      <button id="navReturns" class="nav-btn" type="button">售后单管理</button>
+      <button id="navAudit" class="nav-btn" type="button">审计日志查询</button>
+      <button id="navUsers" class="nav-btn hidden" type="button">用户管理</button>
+      <button id="navReviews" class="nav-btn hidden" type="button">人工审核</button>
+      <button id="navStats" class="nav-btn hidden" type="button">统计看板</button>
+      <button id="navMemo" class="nav-btn hidden" type="button">长期记忆</button>
+    </nav>
+    <div class="topbar-right">
+      <span id="topUserRole" class="badge hidden"></span>
+        <span id="topUserVip" class="badge vip-normal hidden"></span>
+      <span id="topUserName" class="top-user"></span>
+      <button id="logoutBtn" class="btn small ghost" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ============ 首页 / 落地页 ============ -->
+    <section id="landingView" class="landing">
+      <div class="hero">
+        <h1>电商智能客服系统</h1>
+        <p class="hero-sub">订单 / 售后单 / 审计日志管理 + 智能体工具调用,一站式演示平台</p>
+        <div class="hero-actions">
+          <button class="btn primary" type="button" onclick="document.getElementById('fab').click()">开始体验</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-icon">📦</div>
+          <h3>订单管理</h3>
+          <p>查看全量订单,按用户 / 状态筛选,支持编辑订单状态、购买人与商品信息,编辑后即时失效智能体缓存。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">↩️</div>
+          <h3>售后单管理</h3>
+          <p>查看售后单列表,按购买人筛选;审核售后单(待审核 → 审核通过 / 已拒绝),两者均为终态,终态防回退。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📋</div>
+          <h3>审计日志查询</h3>
+          <p>记录每一次模型调用与工具调用的输入输出、token 用量与成败,支持按用户 / 工具筛选与分页。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🤖</div>
+          <h3>智能体助手</h3>
+          <p>对话式查询订单物流、发起退货、转人工;工具调用全程审计,敏感信息自动脱敏。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">👥</div>
+          <h3>用户管理</h3>
+          <p>用户增删改查与角色管理(普通用户 / 管理员)。普通用户页面只读、智能体仅查询类工具;仅管理员可见此菜单。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚖️</div>
+          <h3>人工审核</h3>
+          <p>高价(超 1 万元)退货申请自动暂停,推送管理员审核;通过/拒绝后智能体继续执行,30 分钟未处理自动超时兜底。</p>
+        </div>
+      </div>
+      <div class="demo-tip">
+        <b>演示账号:</b>alice / bob(密码均为 123456,管理员)。未登录也可浏览首页,点击右下角小机器人提问时会引导登录。
+      </div>
+    </section>
+
+    <!-- ============ 登录页(整页,非弹窗)============ -->
+    <section id="loginView" class="login hidden">
+      <div class="login-box">
+        <h2>登录</h2>
+        <p class="login-sub">登录后可体验智能体对话与订单 / 售后 / 审计管理</p>
+        <label class="field">
+          <span>用户名</span>
+          <input id="username" type="text" placeholder="alice / bob" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="password" type="password" placeholder="演示密码:123456" autocomplete="current-password" />
+        </label>
+        <div id="loginError" class="form-error"></div>
+        <div class="login-actions">
+          <button id="loginBtn" class="btn primary" type="button">登 录</button>
+          <button id="loginBackBtn" class="btn ghost" type="button">返回首页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 订单管理 ============ -->
+    <section id="ordersView" class="view hidden">
+      <div class="view-head">
+        <h2>订单管理</h2>
+        <span id="ordersTotal" class="total"></span>
+      </div>
+      <div class="filters">
+        <input id="orderFilterUserId" type="text" placeholder="按购买人ID筛选(如 1000)" />
+        <select id="orderFilterStatus"></select>
+        <button id="orderFilterBtn" class="btn small" type="button">筛选</button>
+        <button id="orderResetBtn" class="btn small ghost" type="button">重置</button>
+        <button id="orderAddBtn" class="btn small primary hidden" type="button">+ 新增订单</button>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>订单号</th><th>购买人ID</th><th>购买人</th><th>收件人</th><th>状态</th>
+              <th>金额</th><th>下单时间</th><th>商品</th><th>物流信息</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 售后单管理 ============ -->
+    <section id="returnsView" class="view hidden">
+      <div class="view-head">
+        <h2>售后单管理</h2>
+        <span id="returnsTotal" class="total"></span>
+      </div>
+      <div class="filters">
+        <input id="returnFilterBuyer" type="text" placeholder="按购买人ID筛选(如 1000)" />
+        <button id="returnFilterBtn" class="btn small" type="button">筛选</button>
+        <button id="returnResetBtn" class="btn small ghost" type="button">重置</button>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>售后单号</th><th>原订单号</th><th>购买人ID</th><th>商品行</th><th>商品名称</th>
+              <th>退货原因</th><th>退款方式</th><th>退款金额</th><th>状态</th><th>提交时间</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="returnsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 审计日志查询 ============ -->
+    <section id="auditView" class="view hidden">
+      <div class="view-head">
+        <h2>审计日志查询</h2>
+      </div>
+      <div class="filters">
+        <input id="filterUserId" type="text" placeholder="按用户ID筛选(如 1000)" />
+        <select id="filterTool"></select>
+        <input id="filterTraceId" type="text" class="hidden" placeholder="按 traceId 筛选" />
+        <button id="filterBtn" class="btn small" type="button">筛选</button>
+        <button id="resetBtn" class="btn small ghost" type="button">重置</button>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr><th>用户名称</th><th>用户ID</th><th>类型</th><th>操作时间</th><th>结果</th><th id="auditTraceTh" class="hidden">TraceId</th><th>操作</th></tr>
+          </thead>
+          <tbody id="auditTbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button id="prevPage" class="btn small" type="button">上一页</button>
+        <span id="pageInfo" class="page-info"></span>
+        <button id="nextPage" class="btn small" type="button">下一页</button>
+      </div>
+    </section>
+
+    <!-- ============ 高价退货人工审核待办(仅管理员;后端同样 403 兜底)============ -->
+    <section id="reviewsView" class="view hidden">
+      <div class="view-head">
+        <h2>人工审核</h2>
+        <span id="reviewsTotal" class="total"></span>
+      </div>
+      <div class="filters">
+        <span class="text-dim">高价(超阈值)退货申请暂停在此,等管理员处理;通过/拒绝后智能体自动继续,结果回传顾客。30 分钟未处理自动超时兜底。每 10 秒自动刷新。</span>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>待办号</th><th>原订单号</th><th>商品</th><th>退款金额</th><th>阈值</th>
+              <th>申请人</th><th>退货原因</th><th>退款方式</th><th>审核说明</th>
+              <th>提交时间</th><th>状态</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="reviewsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 用户管理(仅管理员;普通用户看不到入口,后端也有 403 兜底)============ -->
+    <section id="usersView" class="view hidden">
+      <div class="view-head">
+        <h2>用户管理</h2>
+        <span id="usersTotal" class="total"></span>
+      </div>
+      <div class="filters">
+        <button id="userAddBtn" class="btn small primary" type="button">＋ 新增用户</button>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>用户ID</th><th>用户名</th><th>角色</th><th>VIP等级</th><th>邮箱</th><th>手机号</th><th>注册时间</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 统计看板(仅管理员;后端 /api/audit/stats 同样 403 兜底)============ -->
+    <section id="statsView" class="view hidden">
+      <div class="view-head">
+        <h2>统计看板</h2>
+        <div class="filters">
+          <label>时间范围：</label>
+          <select id="statsDays">
+            <option value="7">近 7 天</option>
+            <option value="30" selected>近 30 天</option>
+            <option value="90">近 90 天</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stats-card">
+          <h3>每日 Token 消耗趋势</h3>
+          <div id="chartTokenTrend" class="chart"></div>
+        </div>
+        <div class="stats-card">
+          <h3>用户 Token 消耗排名(Top20)</h3>
+          <div id="chartUserRank" class="chart"></div>
+        </div>
+        <div class="stats-card">
+          <h3>模型调用延迟(P50 / P95 / P99, ms)</h3>
+          <div id="chartLatency" class="chart"></div>
+        </div>
+        <div class="stats-card">
+          <h3>工具调用成功率</h3>
+          <div id="chartToolRate" class="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 长期记忆(仅管理员;主本在 ls-quickstart)============ -->
+    <section id="memoView" class="view hidden">
+      <div class="view-head">
+        <h2>长期记忆</h2>
+        <span id="memoTotal" class="total"></span>
+      </div>
+      <div class="filters">
+        <button id="memoRefreshBtn" class="btn small" type="button">刷新</button>
+        <span class="text-dim">主本存于 ls-quickstart;本页只读展示观察区,常驻城市/常用原因可纠错,写入带 admin_fix 标记并记审计。</span>
+      </div>
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>用户ID</th><th>用户名</th><th>记忆状态</th><th>常驻城市</th><th>常用退货原因</th>
+              <th>观察区 _stats</th><th>命中 _hits</th><th>最近写入 _ts</th><th>升格时间</th><th>版本</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="memoTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ 悬浮助手入口 ============ -->
+  <button id="fab" class="fab" type="button" title="智能助手">🤖</button>
+
+  <!-- ============ 聊天面板 ============ -->
+  <section id="chatPanel" class="chat-panel hidden">
+    <div class="chat-head">
+      <span class="chat-title">智能助手 <b id="userName"></b></span>
+      <button id="closeBtn" class="btn small ghost" type="button">收起</button>
+    </div>
+    <div id="messages" class="messages"></div>
+    <div class="chat-input">
+      <input id="msgInput" type="text" placeholder="问问订单物流、发起退货,或说「转人工」..." />
+      <button id="sendBtn" class="btn primary small" type="button">发送</button>
+    </div>
+  </section>
+
+  <!-- ============ 订单编辑弹层 ============ -->
+  <div id="orderEditMask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>编辑订单</h3>
+        <button id="orderEditClose" class="btn small ghost" type="button">✕</button>
+      </div>
+      <label class="field"><span>订单号(不可改)</span><input id="editOrderNo" type="text" readonly /></label>
+      <label class="field"><span>订单状态</span><select id="editOrderStatus"></select></label>
+      <label class="field"><span>购买人</span><select id="editOrderBuyerId"></select></label>
+      <label class="field"><span>购买人姓名(留空取用户表用户名)</span><input id="editOrderBuyerName" type="text" /></label>
+      <label class="field"><span>商品名称</span><input id="editOrderProductName" type="text" /></label>
+      <div class="field-row">
+        <label class="field"><span>数量(≥1)</span><input id="editOrderQuantity" type="number" min="1" step="1" /></label>
+        <label class="field"><span>单价(≥0)</span><input id="editOrderUnitPrice" type="number" min="0" step="0.01" /></label>
+      </div>
+      <div id="orderEditError" class="form-error"></div>
+      <div class="modal-actions">
+        <button id="orderEditSave" class="btn primary" type="button">保存</button>
+        <button id="orderEditCancel" class="btn ghost" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 新增订单弹层(仅管理员) ============ -->
+  <div id="orderCreateMask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>新增订单</h3>
+        <button id="orderCreateClose" class="btn small ghost" type="button">关闭</button>
+      </div>
+      <p class="modal-tip">订单号由后台按当前最大订单号 +1 自动生成;下单时间等于创建时间。商品与物流均取自 20 条 demo 数据,单价/物流文案由后端反查,不可手工伪造。</p>
+      <label class="field"><span>购买人</span><select id="createOrderBuyerId"></select></label>
+      <label class="field"><span>商品(demo)</span><select id="createOrderProductId"></select></label>
+      <div class="field-row">
+        <label class="field"><span>数量</span><input id="createOrderQuantity" type="number" min="1" step="1" value="1" /></label>
+        <label class="field"><span>单价(元,自动带出)</span><input id="createOrderUnitPrice" type="text" readonly /></label>
+      </div>
+      <label class="field"><span>物流信息(demo)</span><select id="createOrderLogisticsId"></select></label>
+      <label class="field"><span>物流详情(自动带出)</span><input id="createOrderLogisticsInfo" type="text" readonly /></label>
+      <div class="field-row">
+        <label class="field"><span>收件人(留空取购买人)</span><input id="createOrderRecipient" type="text" /></label>
+        <label class="field"><span>订单状态</span><select id="createOrderStatus"></select></label>
+      </div>
+      <div id="orderCreateError" class="form-error"></div>
+      <div class="modal-actions">
+        <button id="orderCreateSave" class="btn primary" type="button">创建订单</button>
+        <button id="orderCreateCancel" class="btn ghost" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 售后单审核弹层 ============ -->
+  <div id="returnEditMask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>审核售后单</h3>
+        <button id="returnEditClose" class="btn small ghost" type="button">✕</button>
+      </div>
+      <label class="field"><span>售后单号(不可改)</span><input id="editReturnNo" type="text" readonly /></label>
+      <label class="field"><span>原订单号(不可改)</span><input id="editReturnOrderNo" type="text" readonly /></label>
+      <label class="field"><span>售后单状态</span><select id="editReturnStatus"></select></label>
+      <div id="returnEditError" class="form-error"></div>
+      <div class="modal-actions">
+        <button id="returnEditSave" class="btn primary" type="button">保存</button>
+        <button id="returnEditCancel" class="btn ghost" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 长期记忆纠错弹层(仅管理员)============ -->
+  <div id="memoFixMask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>长期记忆纠错</h3>
+        <button id="memoFixClose" class="btn small ghost" type="button">✕</button>
+      </div>
+      <p class="modal-tip">仅「常驻城市」与「常用退货原因」可改,下拉留空 = 清空该项;其余为观察区字段,一律只读。保存会写入 admin_fix 来源标记并记一条工具审计。</p>
+      <label class="field"><span>用户(不可改)</span><input id="memoFixUser" type="text" readonly /></label>
+      <div class="field-row">
+        <label class="field"><span>常驻城市 home_city</span><select id="memoFixCity"></select></label>
+        <label class="field"><span>常用退货原因 default_reason</span><select id="memoFixReason"></select></label>
+      </div>
+      <div class="memo-readonly">
+        <h4>全部字段(观察区只读快照)</h4>
+        <pre id="memoFixReadonly"></pre>
+      </div>
+      <div id="memoFixError" class="form-error"></div>
+      <div class="modal-actions">
+        <button id="memoFixSave" class="btn primary" type="button">保存</button>
+        <button id="memoFixClear" class="btn ghost" type="button">清空整条记忆</button>
+        <button id="memoFixCancel" class="btn ghost" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 用户新增/编辑弹层(仅管理员)============ -->
+  <div id="userEditMask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="userEditTitle">新增用户</h3>
+        <button id="userEditClose" class="btn small ghost" type="button">✕</button>
+      </div>
+      <label class="field" id="userIdField"><span>用户ID(不可改)</span><input id="editUserId" type="text" readonly /></label>
+      <label class="field"><span>用户名(创建后不可改)</span><input id="editUserUsername" type="text" placeholder="登录名" /></label>
+      <label class="field"><span id="userPwdLabel">密码(至少 6 位)</span><input id="editUserPassword" type="password" placeholder="编辑时留空则不修改" /></label>
+      <label class="field"><span>邮箱</span><input id="editUserEmail" type="text" placeholder="选填" /></label>
+      <label class="field"><span>手机号</span><input id="editUserPhone" type="text" placeholder="选填" /></label>
+      <label class="field"><span>角色</span>
+        <select id="editUserRole">
+          <option value="user">普通用户(页面只读 + 智能体仅查询)</option>
+          <option value="admin">管理员(全部功能)</option>
+        </select>
+      </label>
+      <label class="field"><span>会员等级</span>
+        <select id="editUserVip">
+          <option value="normal">普通用户</option>
+          <option value="gold">黄金会员</option>
+          <option value="diamond">钻石会员</option>
+          <option value="black">黑金会员</option>
+        </select>
+      </label>
+      <div id="userEditError" class="form-error"></div>
+      <div class="modal-actions">
+        <button id="userEditSave" class="btn primary" type="button">保存</button>
+        <button id="userEditCancel" class="btn ghost" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 审计详情弹层 ============ -->
+  <div id="detailMask" class="mask hidden">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h3>审计详情</h3>
+        <button id="modalClose" class="btn small ghost" type="button">✕</button>
+      </div>
+      <div id="detailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <script src="/echarts.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

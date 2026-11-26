@@ -1,0 +1,2 @@
+GET /api/review-notifications -> 200 total=0
+GET /api/review-notifications/mine -> 200 total=0
